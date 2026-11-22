@@ -218,7 +218,8 @@ class Bot
         self::$instance[$bothandle]->reconnecttime = $reconnect_time;
         self::$instance[$bothandle]->guildbot = $guildbot;
         self::$instance[$bothandle]->guildid = $guild_id;
-        self::$instance[$bothandle]->raidid = $raid_id;
+        if(isset($raid_id)) self::$instance[$bothandle]->raidid = $raid_id;
+		else self::$instance[$bothandle]->raidid = -1;
         self::$instance[$bothandle]->guildname = $guild;
         self::$instance[$bothandle]->log = $log;
         self::$instance[$bothandle]->log_path = $logpath;
