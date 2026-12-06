@@ -94,9 +94,8 @@ class Ding extends BaseActiveModule
                 MYSQLI_ASSOC
             );
 			if(isset($user_check[0]['user_level']) && $user_check[0]['user_level']>0) {
-				$user_update = $this->bot->db->select(
-					"UPDATE #___whois SET level=220 WHERE nickname = '" . $data['player'] . "'",
-					MYSQLI_ASSOC
+				$this->bot->db->query(
+					"UPDATE #___whois SET level=220 WHERE nickname = '" . $this->bot->db->real_escape_string($data['player']) . "'"
 				);
 				$this->bot->send_tell($data['player'], "GG for your 220 ding!!!");
 			}
@@ -111,9 +110,8 @@ class Ding extends BaseActiveModule
                 MYSQLI_ASSOC
             );
 			if(isset($user_check[0]['user_level']) && $user_check[0]['user_level']>0) {
-				$user_update = $this->bot->db->select(
-					"UPDATE #___whois SET defender_rank_id='30' WHERE nickname = '" . $data['player'] . "'",
-					MYSQLI_ASSOC
+				$this->bot->db->query(
+					"UPDATE #___whois SET defender_rank_id='30' WHERE nickname = '" . $this->bot->db->real_escape_string($data['player']) . "'"
 				);
 				$this->bot->send_tell($data['player'], "GG for your AI lvl 30!!!");
 			}			
