@@ -76,6 +76,8 @@ class Alts extends BaseActiveModule
         $security = false;
         $vars = explode(' ', strtolower($msg));
 		if(!isset($vars[1])) $vars[1] = "";
+		if(!isset($vars[2])) $vars[2] = "?";
+		if(!isset($vars[3])) $vars[3] = "!";
         $command = $vars[0];
         if (($this->bot->core("settings")
                     ->get("Alts", "Security") == true)
@@ -96,19 +98,24 @@ class Alts extends BaseActiveModule
 							}
 							return "Alts have been sorted out.";
 						} else {							
-							return $this->add_alt($name, $vars[2]);
+							if($vars[2]!="?") return $this->add_alt($name, $vars[2]);
+							else return "You must provide alt name to add it.";
 						}
                     case 'del':
                     case 'rem':
-                        return $this->del_alt($name, $vars[2]);
+                        if($vars[2]!="?") return $this->del_alt($name, $vars[2]);
+						else return "You must provide alt name to remove it.";
                     case '':
                         return $this->display_alts($name);
                     case 'confirm':
-                        return $this->confirm($name, $vars[2]);
+                        if($vars[2]!="?") return $this->confirm($name, $vars[2]);
+						else return "You must provide alt name to confirm it.";
                     case 'deny':
-                        return $this->deny($name, $vars[2]);						
+                        if($vars[2]!="?") return $this->deny($name, $vars[2]);						
+						else return "You must provide alt name to deny it.";
                     case 'newmain':
-                        return $this->newmain($name, $vars[2], 0);						
+                        if($vars[2]!="?") return $this->newmain($name, $vars[2], 0);						
+						else return "You must provide alt name to main it.";
                     default:
                         return $this->display_alts($vars[1]);
                 }
