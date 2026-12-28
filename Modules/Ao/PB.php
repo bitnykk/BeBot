@@ -111,7 +111,7 @@ class PB extends BaseActiveModule
         $this->help['description'] = "Shows know pocket bosses and their loot.";
         $this->help['command']['pb'] = "Shows all the pocket bosses by zones.";
         $this->help['command']['pb list'] = "Shows all the pocket bosses by alphabetical order.";
-        $this->help['command']['pb <name>'] = "Shows the known loot of the pocket boss <name>.";
+        $this->help['command']['pb <name>'] = "Shows the known loot of the pocket boss <name>, or up to five matching bosses.";
         $this->help['command']['pb <pattern>'] = "Find the pocket boss produced by (pieces of) <pattern>";		
         $this->help['notes'] .= "<pattern> needs to be an item that is a pattern or piece of a pattern.<br>For this module to work you need to have run pb_data.php in the 'extras' folder!";
         $this->tables();
@@ -158,6 +158,9 @@ class PB extends BaseActiveModule
                         return $this->list_all($name);
                         break;
                     default:
+                        if (preg_match('/^id ([0-9]+)$/i', $com['args'], $match)) {
+                            return $this->show_pb($match[1]);
+                        }
                         return $this->SearchPB($com['args']);
                         break;
                 }
@@ -194,11 +197,14 @@ class PB extends BaseActiveModule
 
     function best_match($search)
     {
-        $haystack = $this->bot->db->select("SELECT name FROM pocketbosses");
-        // 1st lets check for pocketbosses that contain the string
+        $haystack = $this->bot->db->select("SELECT ID, name FROM pocketbosses");
+        if ($haystack === false) {
+            return false;
+        }
+        $smallerhaystack = array();
+        $distance = array();
         foreach ($haystack as $straw) {
-            //echo "is $search in ".$straw[0]."\n";
-            if (stristr($straw[0], $search)) {
+            if (stristr($straw[1], $search)) {
                 $smallerhaystack[] = $straw;
             }
         }
@@ -206,22 +212,51 @@ class PB extends BaseActiveModule
             $smallerhaystack = $haystack;
         }
         foreach ($smallerhaystack as $straw) {
-            $distance[levenshtein($search, $straw[0])] = $straw[0];
+            $distance[levenshtein(strtolower($search), strtolower($straw[1]))][] = $straw;
         }
         ksort($distance);
-        return (array_shift($distance));
+        $matches = array();
+        foreach ($distance as $bosses) {
+            foreach ($bosses as $boss) {
+                $matches[] = $boss;
+                if (count($matches) === 5) {
+                    return $matches;
+                }
+            }
+        }
+        return $matches;
     }
 
     function SearchPB($search)
     {
-        $boss = $this->best_match($search);
-        if ($boss === false) {
+        $matches = $this->best_match($search);
+        if ($matches === false) {
+            return "Could not search for pocket bosses.";
+        }
+        if (empty($matches)) {
             return ("I found no pocket boss like '$search'");
         }
-        $query = "SELECT ID, name, level, Playfield, Place, pattern_mobs FROM pocketbosses WHERE name LIKE '$boss'";
+        if (count($matches) > 1) {
+            $window = "##blob_title## ::: Matching Pocket Bosses :::##end####blob_text##\n";
+            foreach ($matches as $boss) {
+                $window .= "&#8226; " . $this->bot->core("tools")
+                        ->chatcmd("pb id " . $boss[0], $boss[1]) . "\n";
+            }
+            return $this->bot->core("tools")->make_blob("Matching Pocket Bosses", $window);
+        }
+        return $this->show_pb($matches[0][0]);
+    }
+
+    function show_pb($id)
+    {
+        $id = (int)$id;
+        $query = "SELECT ID, name, level, Playfield, Place, pattern_mobs FROM pocketbosses WHERE ID = $id";
         $boss = $this->bot->db->select($query);
+        if ($boss === false) {
+            return "Could not retrieve the pocket boss.";
+        }
         if (empty($boss)) {
-            return 'Could not find the Pocketboss "##highlight##' . $search . '##end##"';
+            return "Could not find the pocket boss with ID $id.";
         }
         return $this->CreateBlob($boss[0], $this->get_symbs($boss[0][0]));
     }
@@ -236,7 +271,7 @@ class PB extends BaseActiveModule
 
     function list_all($name)
     {
-        $query = "SELECT Playfield, name FROM pocketbosses ORDER BY Playfield, level, name";
+        $query = "SELECT Playfield, name, ID FROM pocketbosses ORDER BY Playfield, level, name";
         $bosslist = $this->bot->db->select($query);
         $window = "##blob_title## :::  Pocket Bosses (by zone) :::##end####blob_text##\n";
         $area = false;
@@ -246,7 +281,7 @@ class PB extends BaseActiveModule
                 $window .= "\n##blob_title##  :: " . $boss[0] . " ::##end##\n";
             }
             $window .= "&#8226; " . $this->bot->core("tools")
-                    ->chatcmd("pb " . $boss[1], $boss[1]) . "\n";
+                    ->chatcmd("pb id " . $boss[2], $boss[1]) . "\n";
         }
         return ("Listing all " . $this->bot->core("tools")
                 ->make_blob("Pocket Bosses zone", $window));
@@ -254,12 +289,12 @@ class PB extends BaseActiveModule
 	
     function list_alpha($name)
     {
-        $query = "SELECT name FROM pocketbosses ORDER BY name ASC";
+        $query = "SELECT name, ID FROM pocketbosses ORDER BY name ASC";
         $bosslist = $this->bot->db->select($query);
         $window = "##blob_title## :::  Pocket Bosses (by name) :::##end####blob_text##\n";
         foreach ($bosslist as $boss) {
             $window .= "&#8226; " . $this->bot->core("tools")
-                    ->chatcmd("pb " . $boss[0], $boss[0]) . "\n";
+                    ->chatcmd("pb id " . $boss[1], $boss[0]) . "\n";
         }
         return ("Listing all " . $this->bot->core("tools")
                 ->make_blob("Pocket Bosses list", $window));
