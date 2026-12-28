@@ -37,6 +37,10 @@ class PB extends BaseActiveModule
     private $slots
         = array(
             'ocular' => 'eye',
+            'ear' => 'ear',
+            'feet' => 'feet',
+            'chest' => 'chest',
+            'waist' => 'waist',
             'brain' => 'head',
             'right arm' => 'rarm',
             'left arm' => 'larm',
@@ -112,6 +116,7 @@ class PB extends BaseActiveModule
         $this->help['command']['pb'] = "Shows all the pocket bosses by zones.";
         $this->help['command']['pb list'] = "Shows all the pocket bosses by alphabetical order.";
         $this->help['command']['pb <name>'] = "Shows the known loot of the pocket boss <name>, or up to five matching bosses.";
+        $this->help['command']['pb <id>'] = "Shows the known loot of the pocket boss by its <id>.";
         $this->help['command']['pb <pattern>'] = "Find the pocket boss produced by (pieces of) <pattern>";		
         $this->help['notes'] .= "<pattern> needs to be an item that is a pattern or piece of a pattern.<br>For this module to work you need to have run pb_data.php in the 'extras' folder!";
         $this->tables();

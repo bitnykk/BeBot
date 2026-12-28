@@ -2,7 +2,7 @@
 Release 0.8.6 - ??? 202?
 ------------------------
 - For both: Core, Debug modernized ; SQLite support added
-- For AO: Defreeze, Orgs, Gsp, Roster, PB improved ; Express setup added
+- For AO: Defreeze, Orgs, Gsp, Roster, PB/Symb improved ; Express setup added
 - For AoC: Blacklist, Bound, Recruit & TimerAA, Item/Recipe searches improved
 
 ------------------------

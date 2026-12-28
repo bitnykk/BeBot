@@ -145,12 +145,18 @@ class Symb_sql extends BaseActiveModule
         foreach ($this->slots as $slot_name => $name) {
             $args = str_replace($slot_name, $name, $args);
         }
+        //Arguments are split on spaces later, so join two-word profession names first
+        $args = str_replace(
+            array('meta physicist', 'nano technician'),
+            array('meta-physicist', 'nano-technician'),
+            $args
+        );
         //Turn any profession into a list of units they can use
         foreach (
             $this->bot->core('professions')->get_profession_array() as
             $profession
         ) {
-            $args = str_replace(
+            $args = str_ireplace(
                 $profession,
                 $this->bot->core('professions')
                     ->get_unit_list($profession, ' '),
@@ -263,7 +269,7 @@ class Symb_sql extends BaseActiveModule
             $where_string .= "($query_name)";
         }
         $query
-            = "SELECT t1.QL as ql, t1.slot as slot, t1.unit as unit, t1.Name AS symb, t1.itemref as itemref, t2.Name AS boss FROM symbiants AS t1 JOIN pocketbosses AS t2 ON t1.boss_id = t2.ID WHERE $where_string ORDER BY QL, unit";
+            = "SELECT t1.QL as ql, t1.slot as slot, t1.unit as unit, t1.Name AS symb, t1.itemref as itemref, t2.Name AS boss, t2.ID AS boss_id FROM symbiants AS t1 JOIN pocketbosses AS t2 ON t1.boss_id = t2.ID WHERE $where_string ORDER BY QL, unit";
         $symbiants = $this->bot->db->select($query);
         if (empty($symbiants)) {
             $readable_output .= 'No matches...';
@@ -278,7 +284,7 @@ class Symb_sql extends BaseActiveModule
                 $title = ucwords($title);
                 $link = "<a href='itemref://".$symbiant[4]."/".$symbiant[4]."/".$symbiant[0]."'>".$title."</a>";
 				$bot = $this->bot->botname;
-				$pb = "<a href='chatcmd:///tell ".$bot." !pb ".$symbiant[5]."'>".$symbiant[5]."</a>\n";
+				$pb = "<a href='chatcmd:///tell ".$bot." !pb id ".$symbiant[6]."'>".$symbiant[5]."</a>\n";
                 $readable_output .= "$link from $pb\n";
             }
         }
