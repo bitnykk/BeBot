@@ -1504,8 +1504,19 @@ class Security_Core extends BaseActiveModule
     If one alt is banned the user as a total will
     be considered banned!
     */
-    function get_access_level($player)
-    {
+	function get_access_level($player)
+	{
+		$level = $this->get_stored_access_level($player);
+		// Temporary rights of a shared bot's channel sender; never cached, never lifts a ban.
+		$grant = $this->bot->coverage_access;
+		if ($grant !== null && $level >= 0 && strcasecmp($grant[0], $player) == 0) {
+			return max($level, $grant[1]);
+		}
+		return $level;
+	}
+
+	private function get_stored_access_level($player)
+	{
 		$player = $this->bot->core('tools')->sanitize_player($player);
         $contextual = ($this->bot->security_channel !== null);
         // If setting UseAlts got changed since last round whipe mains cache:

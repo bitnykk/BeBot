@@ -1261,6 +1261,12 @@ class AOChat
     }
 
 
+    function group_forget($gid)
+    {
+        unset($this->grp[$gid]);
+    }
+
+
     function group_status($group)
     {
         if (($gid = $this->get_gid($group)) === false) {

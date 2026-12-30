@@ -1,6 +1,6 @@
 <?php
 /*
-* AorOrg.php - for AOR Org context
+* AorOrg.php - for AOR fixed Org context
 * BeBot - An Anarchy Online & Age of Conan Chat Automaton
 * Copyright (C) 2004 Jonas Jax
 * Copyright (C) 2005-2020 J-Soft and the BeBot development team.

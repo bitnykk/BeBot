@@ -303,8 +303,11 @@ class Roster_Core extends BasePassiveModule
     }
 
 
-    function update_guild($force = false)
-    {
+	function update_guild($force = false)
+	{
+		if ($this->bot->coverage_enabled) {
+			return; // a shared org bot has no single roster
+		}
 		$upid = array(); $denot = array();
 		$members = array(); $db_member = array();
 		if($force) { $mode="forced"; } else { $mode="auto"; }

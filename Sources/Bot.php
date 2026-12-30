@@ -113,6 +113,10 @@ class Bot
     var $lasttell, $banmsgout, $dimension, $botversion, $botversionname;
     var $aoc, $checkaor, $irc, $db, $commpre, $crondelay, $telldelay;
     var $maxsize, $reconnecttime, $guildbot, $guildid, $raidid, $guild, $gc_target, $security_channel;
+    var $coverage_gids = array(); // AorCoverage: channel gid => org or raid id
+    var $coverage_leaders = array(); // AorCoverage: raid channel gid => leader character id
+    var $coverage_enabled = false;
+    var $coverage_access = null; // array(sender, level) while handling a covered channel message
     var $log, $log_path, $log_timestamp, $use_proxy_server, $proxy_server_address;
     var $starttime, $commands, $sixtyfourbit, $command_error_text;
 	var $server, $port, $username, $password, $other_bots, $guildname, $game, $connected_time;
@@ -766,7 +770,8 @@ class Bot
         if (is_string($raidid) && preg_match('/^0x/i', $raidid)) {
             $raidid = hexdec($raidid);
         }
-        if ($this->checkaor && (int)$raidid > 0 && $this->gc_target === "Raid") {
+        if ($this->checkaor && (isset($this->coverage_gids[(string)$this->gc_target])
+            || ((int)$raidid > 0 && $this->gc_target === "Raid"))) {
             $this->send_gc($msg, 0, $checksize);
             return;
         }
@@ -855,7 +860,10 @@ class Bot
 	function send_raid($msg, $low = 0, $checksize = true)
 	{
 		$previous_gc_target = $this->gc_target;
-		$this->gc_target = "Raid";
+		// Every raid channel is named "Raid": keep the originating channel id on a shared bot.
+		if (!isset($this->coverage_gids[(string)$this->gc_target])) {
+			$this->gc_target = "Raid";
+		}
 		try {
 			return $this->send_gc($msg, $low, $checksize);
 		} finally {
@@ -1320,7 +1328,8 @@ class Bot
     */
     function inc_gannounce($args)
     {
-        if ($args[2] == 32772 && strtolower($this->game) == 'ao') {
+        // A shared bot has no default org: untargeted guild messages must not reach the last one announced.
+        if ($args[2] == 32772 && strtolower($this->game) == 'ao' && !$this->coverage_enabled) {
             $this->guildname = $args[1];
             $this->log("CORE", "INCOMING", "Detected org name as: $args[1]");
         }
@@ -1414,6 +1423,11 @@ class Bot
         }
 		$is_raid = $this->is_raid_group($args[0], $group); // for aor raid
 		$is_org = $this->is_aor_org_group($args[0], $group); // for aor org
+		$is_covered = isset($this->coverage_gids[$args[0]]); // for aor shared bots
+		if ($is_covered) {
+			$is_raid = ord($args[0][0]) === 0x8F;
+			$is_org = !$is_raid;
+		}
 		$is_global = $this->is_aor_global_group($args[0], $group); // for aor global
 		// AOR GLOBAL may be identifiable by gid even when no display name was
 		// resolved from the group table. Keep a stable dispatch target.
@@ -1460,11 +1474,21 @@ class Bot
         if (!isset($this->other_bots[$user])) {
             $previous_gc_target = $this->gc_target;
             $previous_security_channel = $this->security_channel;
+            $previous_coverage_access = $this->coverage_access;
+            if ($is_covered && $args[1] != 0) {
+                if ($is_org) {
+                    $level = MEMBER;
+                } else {
+                    $leader = isset($this->coverage_leaders[$args[0]]) ? $this->coverage_leaders[$args[0]] : 0;
+                    $level = $leader == $args[1] ? LEADER : GUEST;
+                }
+                $this->coverage_access = array($user, $level);
+            }
             if ($is_raid) {
-                $this->gc_target = "Raid";
+                $this->gc_target = $is_covered ? $args[0] : "Raid";
                 $this->security_channel = "raid";
             } elseif ($is_org) {
-                $this->gc_target = $group ?: $this->guildname;
+                $this->gc_target = $is_covered ? $args[0] : ($group ?: $this->guildname);
                 $this->security_channel = "org";
             } elseif ($is_global) {
                 $this->gc_target = $group ?: "Global";
@@ -1491,6 +1515,7 @@ class Bot
             } finally { // restoring non aor raid state
                 $this->gc_target = $previous_gc_target;
                 $this->security_channel = $previous_security_channel;
+                $this->coverage_access = $previous_coverage_access;
             }
         }
     }
