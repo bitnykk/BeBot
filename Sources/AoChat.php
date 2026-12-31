@@ -1183,7 +1183,7 @@ class AOChat
         if (($gid = $this->lookup_group($g, 1)) === false) {
             return false;
         }
-        return $this->gid[$gid];
+        return isset($this->gid[$gid]) ? $this->gid[$gid] : null;
     }
 
 

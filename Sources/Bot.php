@@ -1103,7 +1103,8 @@ class Bot
             if ($group == $this->guildname || (strtolower($this->game) == 'aoc' && $group == "~Guild")) {
                 $group = "org";
             }
-            if (isset($this->commands[$channel][$group])) $registered = $this->commands[$channel][$group];
+            $group_key = $group ?? "";
+            if (isset($this->commands[$channel][$group_key])) $registered = $this->commands[$channel][$group_key];
         } else {
             if (isset($this->commands[$channel])) $registered = $this->commands[$channel];
         }
@@ -1116,8 +1117,8 @@ class Bot
                     }
                 } else {
                     if ($channel == "gmsg") {
-                        if ($this->commands[$channel][$group][$key] != null) {
-                            $found = $found | $this->commands[$channel][$group][$key]->$channel($user, $group, $msg);
+                        if ($this->commands[$channel][$group_key][$key] != null) {
+                            $found = $found | $this->commands[$channel][$group_key][$key]->$channel($user, $group, $msg);
                         }
                     } else {
                         if ($this->commands[$channel][$key] != null) {
@@ -1414,13 +1415,13 @@ class Bot
     /*
     * Incoming group message (Guildchat, towers, aor raid, global etc)
     */
-    function inc_gmsg($args)
-    {
-        $found = false;
-        $group = $this->core("chat")->lookup_group($args[0]);
-        if (!$group) {
-            $group = $this->core("chat")->get_gname($args[0]);
-        }
+	function inc_gmsg($args)
+	{
+		$found = false;
+		$group = $this->core("chat")->lookup_group($args[0]);
+		if (!$group) {
+			$group = $this->core("chat")->get_gname($args[0]);
+		}
 		$is_raid = $this->is_raid_group($args[0], $group); // for aor raid
 		$is_org = $this->is_aor_org_group($args[0], $group); // for aor org
 		$is_covered = isset($this->coverage_gids[$args[0]]); // for aor shared bots
@@ -1438,15 +1439,15 @@ class Bot
 				$this->game
 			) == 'aoc' && $group == "~Guild");
 		if(mb_detect_encoding($args[2], 'UTF-8', true)) $args[2] = mb_convert_encoding($args[2], 'ISO-8859-1', 'UTF-8');
-		if (isset($this->commands["gmsg"][$group]) || $is_guild_like) {
-            if (strtolower($this->game) == 'aoc' && $group == "~Guild") {
-                $msg = "[" . $this->guildname . "] ";
-            } else {
-                $msg = "[" . $group . "] ";
-            }
-            if ($args[1] != 0) {
-                $msg .= $this->core("player")->name($args[1]) . ": ";
-            }
+		if (isset($this->commands["gmsg"][$group ?? ""]) || $is_guild_like) {
+			if (strtolower($this->game) == 'aoc' && $group == "~Guild") {
+				$msg = "[" . $this->guildname . "] ";
+			} else {
+				$msg = "[" . $group . "] ";
+			}
+			if ($args[1] != 0) {
+				$msg .= $this->core("player")->name($args[1]) . ": ";
+			}
             $msg .= $args[2];
         } else {
             // If we dont have a hook active for the group, and its not guildchat... BAIL now before wasting cycles
