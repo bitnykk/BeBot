@@ -6,6 +6,17 @@ if ($INIT) {
 		} catch (PDOException $e) {
 			echo "Update minor error: ".$e->getMessage().PHP_EOL;
 		}
+		// Values provided by ChatbotControl when it provisions a pooled bot.
+		foreach (array('CoverageURL' => 'BEBOT_COVERAGE_URL', 'CoverageToken' => 'BEBOT_COVERAGE_TOKEN', 'CoverageMax' => 'BEBOT_COVERAGE_MAX') as $setting => $variable) {
+			$provided = getenv($variable);
+			if ($provided === false || $provided === '') continue;
+			try {
+				$upsert = $INIT->prepare("INSERT INTO settings (module, setting, value, datatype, longdesc) VALUES ('Aor', ?, ?, ?, 'Provided by ChatBotControl.') ON CONFLICT(module, setting) DO UPDATE SET value = excluded.value");
+				$upsert->execute(array($setting, $provided, $setting === 'CoverageMax' ? 'int' : 'string'));
+			} catch (PDOException $e) {
+				echo "Update minor error: ".$e->getMessage().PHP_EOL;
+			}
+		}
 } else {
 	echo "Could not execute custom SQLite queries".PHP_EOL;
 }
