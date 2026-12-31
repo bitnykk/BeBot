@@ -46,7 +46,7 @@ if($guildtest) $id = $value(6, '00000001');
 else $id = $value(6, '-1');
 if($guildtest) echo 'Guild ID set as '.$id.'.'.PHP_EOL;
 else echo 'Raid ID set as '.$id.'.'.PHP_EOL;
-if ($die) die(' Correct params order is: username password botname dimension owner guildbot guildID|raidID'.PHP_EOL);
+if ($die) { echo ' Correct params order is: username password botname dimension owner guildbot guildID|raidID'.PHP_EOL; exit(1); }
 
 $config_name = ucfirst(strtolower($botname));
 $main_file = 'Conf/' . $config_name . '.Bot.conf';
@@ -57,7 +57,7 @@ if (!is_dir('Custom/Core')) mkdir('Custom/Core', 0777, true);
 
 if (!file_exists($main_file)) {
     $template = 'Conf/Bot.conf.dist';
-    if (!file_exists($template)) die("Missing template: $template\n");
+    if (!file_exists($template)) { echo "Missing template: $template".PHP_EOL; exit(1); }
     $main = file_get_contents($template);
     foreach (array('ao_username' => $username, 'ao_password' => $password, 'bot_name' => $botname, 'dimension' => $dimension, 'owner' => $owner) as $key => $val) $main = $hydrate($main, $key, $val);
     $main = preg_replace('/(\$guildbot\s*=\s*)[^;]+;/', '${1}' . $guildbot . ';', $main, 1);
@@ -69,7 +69,7 @@ if (!file_exists($main_file)) {
 
 if (!file_exists($db_file)) {
     $template = 'Conf/Mysql.conf.dist';
-    if (!file_exists($template)) die("Missing template: $template");
+    if (!file_exists($template)) { echo "Missing template: $template".PHP_EOL; exit(1); }
     $db = $hydrate(file_get_contents($template), 'db_driver', 'sqlite');
     $db = preg_replace('/\$dpath\s*=\s*array\s*\([^;]*\);/s', '$dpath = array("driver" => "sqlite", "path" => "' . $quote($sqlite_file) . '");', $db, 1);
     $db = preg_replace('/\s*\/\*\s*\R\s*Database name.*?\R\s*\$server\s*=\s*"[^"]*";\s*\R/s', "\n\n", $db, 1);
@@ -81,8 +81,8 @@ if (!file_exists($db_file)) {
 
 if (!file_exists($sqlite_file)) {
     $template = 'Custom/Core/SQLite-Express.sqlite';
-    if (!file_exists($template)) die("Missing template: $template".PHP_EOL);
-    if (!copy($template, $sqlite_file)) die("Unable to copy SQLite template.");
+    if (!file_exists($template)) { echo "Missing template: $template".PHP_EOL; exit(1); }
+    if (!copy($template, $sqlite_file)) { echo "Unable to copy SQLite template.".PHP_EOL; exit(1); }
     echo "Created $sqlite_file from $template".PHP_EOL;
 	try {
 		$INIT = new PDO('sqlite:' . $sqlite_file);
@@ -126,11 +126,16 @@ if (!file_exists($sqlite_file)) {
 		$INIT = null;
 	} catch (PDOException $e) {
 		echo "Connexion critical error: ".$e->getMessage().PHP_EOL;
+		$INIT = null;
+		@unlink($sqlite_file);
+		exit(1);
 	}
 	echo "DB $sqlite_file is initialized and ready".PHP_EOL;
 } else echo "$sqlite_file already exists; keeping it unchanged".PHP_EOL;
 
-$argv[1] = ucfirst($botname);
-include_once('Startbot.php');
+if (!getenv('BEBOT_PROVISION_ONLY')) {
+	$argv[1] = ucfirst($botname);
+	include_once('StartBot.php');
+}
 
 ?>
